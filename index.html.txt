@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тайная Санта 🎅</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
+    background: #ffd9ec;
+    background-image: radial-gradient(#fff 2px, transparent 2px);
+    background-size: 30px 30px;
+    color: #3a1c3a;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 2.1rem; color: #d81b60;
+       text-shadow: 3px 3px 0 #fff, 5px 5px 0 #ffb3d9; margin-bottom: 6px; }
+  .sub { text-align: center; font-size: .95rem; color: #7a3a6a; margin-bottom: 20px; }
+  .panel { background: #fff; border: 4px solid #3a1c3a; border-radius: 18px;
+           box-shadow: 6px 6px 0 #3a1c3a; padding: 16px; margin-bottom: 18px; }
+  .panel h2 { font-size: 1.25rem; color: #d81b60; margin-bottom: 12px;
+              display: flex; align-items: center; gap: 8px; }
+  .nick-list { display: flex; flex-direction: column; gap: 8px; }
+  .nick-row { display: flex; align-items: center; gap: 10px; background: #ffe082;
+              border: 3px solid #3a1c3a; border-radius: 12px; padding: 8px 12px;
+              cursor: pointer; box-shadow: 3px 3px 0 #3a1c3a;
+              transition: transform .08s, box-shadow .08s; font-family: inherit;
+              font-size: .98rem; text-align: left; width: 100%; }
+  .nick-row:hover { transform: translate(-2px,-2px); box-shadow: 5px 5px 0 #3a1c3a; }
+  .nick-row:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #3a1c3a; }
+  .nick-row .num { flex: 0 0 26px; height: 26px; border-radius: 50%;
+                   background: #d81b60; color: #fff; font-weight: bold; font-size: .8rem;
+                   display: flex; align-items: center; justify-content: center; }
+  .nick-row .nick { font-weight: bold; flex: 1; overflow-wrap: anywhere; }
+  .nick-row .name { font-size: .82rem; color: #7a3a6a; white-space: nowrap; }
+  .nick-row .done-tag { font-size: .7rem; background: #a5d6a7; border: 2px solid #3a1c3a;
+                        border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+  .nick-row.opened { background: #dcedc8; }
+  .result-card { display: none; background: #e1f5fe; border: 4px dashed #0277bd;
+                 border-radius: 18px; padding: 18px; text-align: center; margin-top: 14px;
+                 box-shadow: 4px 4px 0 #0277bd; }
+  .result-card.show { display: block; animation: pop .3s ease; }
+  @keyframes pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .result-card .who { font-size: 1.5rem; color: #d81b60; font-weight: bold; margin: 6px 0; }
+  .result-card .small { font-size: .9rem; color: #555; margin-top: 6px; }
+  .btn { font-family: inherit; font-size: .98rem; font-weight: bold; padding: 9px 16px;
+         border: 3px solid #3a1c3a; border-radius: 12px; cursor: pointer;
+         box-shadow: 3px 3px 0 #3a1c3a; background: #b2ebf2;
+         transition: transform .08s, box-shadow .08s; margin-top: 10px; }
+  .btn:hover { transform: translate(-2px,-2px); box-shadow: 5px 5px 0 #3a1c3a; }
+  .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #3a1c3a; }
+  .btn:disabled { background: #ddd; color: #999; cursor: not-allowed;
+                  box-shadow: 3px 3px 0 #999; border-color: #999; }
+  .btn-pink { background: #ff8aad; color: #fff; }
+  .btn-green { background: #a5d6a7; }
+  .btn-gray { background: #e0e0e0; }
+  .hint { font-size: .85rem; color: #7a3a6a; margin-top: 8px; }
+  .warning { font-size: .85rem; color: #c62828; font-weight: bold; margin-top: 6px; }
+  .admin-area { display: none; }
+  .admin-area.show { display: block; }
+  .admin-log { background: #fafafa; border: 2px solid #ccc; border-radius: 10px;
+               padding: 10px; font-size: .85rem; max-height: 240px; overflow-y: auto;
+               font-family: monospace; white-space: pre-wrap; word-break: break-word; }
+  .admin-log .line { padding: 3px 0; border-bottom: 1px dotted #ddd; }
+  .admin-log .line:last-child { border-bottom: none; }
+  .badge { display: inline-block; background: #d81b60; color: #fff;
+           border-radius: 999px; padding: 2px 10px; font-size: .75rem; font-weight: bold; }
+  .hidden { display: none !important; }
+  .participants { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 10px; }
+  .participants th, .participants td { border: 2px solid #3a1c3a; padding: 6px 8px;
+                                       text-align: left; vertical-align: top; }
+  .participants th { background: #ffd9ec; }
+  .participants td.opened-yes { background: #dcedc8; }
+  .participants td.opened-no { background: #fff3e0; color: #999; }
+  .participants .who-to { font-weight: bold; color: #d81b60; }
+  .input-pass { width: 100%; padding: 10px; border: 3px solid #3a1c3a; border-radius: 10px;
+                font-family: inherit; font-size: 1rem; margin-bottom: 8px; }
+  #loading { text-align: center; color: #7a3a6a; padding: 20px; font-size: 1rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>🎅 Тайная Санта 🎁</h1>
+  <p class="sub">Каждой девочке — случайный человек из команды. Только никому не говори! 🤫</p>
+
+  <div id="loading">Загружаем данные… ⏳</div>
+
+  <div class="panel" id="pickPanel" style="display:none;">
+    <h2>👯 Выбери себя</h2>
+    <div class="nick-list" id="nickList"></div>
+  </div>
+
+  <div class="panel hidden" id="resultPanel">
+    <h2>🎁 Твой тайный друг</h2>
+    <div class="result-card" id="resultCard">
+      <div>Ты даришь подарок:</div>
+      <div class="who" id="resultWho"></div>
+      <div class="small" id="resultNote"></div>
+      <button class="btn btn-pink" id="changeBtn">🔄 Поменять (осталось: <span id="changesLeft">2</span>)</button>
+      <div class="warning" id="changeWarn"></div>
+    </div>
+    <button class="btn btn-gray" id="backBtn">← Вернуться к списку</button>
+  </div>
+
+  <div class="panel hidden" id="adminPanel">
+    <h2>🔐 Панель организатора <span class="badge">только для тебя</span></h2>
+    <p class="hint">Введи пароль организатора, чтобы увидеть участников и кто кому дарит.</p>
+    <input type="password" id="adminPass" class="input-pass" placeholder="Пароль организатора">
+    <button class="btn btn-green" id="adminLogin">Войти</button>
+    <div class="warning" id="adminWarn"></div>
+
+    <div class="admin-area" id="adminArea">
+      <h2 style="margin-top:16px;">👥 Участники команды</h2>
+      <div id="participantsWrap"></div>
+
+      <h2 style="margin-top:16px;">📋 Журнал действий</h2>
+      <div class="admin-log" id="adminLog">Пока никто не открыл свой подарок.</div>
+
+      <button class="btn btn-gray" id="adminRefresh">🔄 Обновить</button>
+      <button class="btn btn-pink" id="adminReset" style="margin-left:8px;">🗑 Сбросить всё</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAI-n0Hodfk9yQJxlIqn9yqhMcS-8BqlNo",
+  authDomain: "santa-dance.firebaseapp.com",
+  databaseURL: "https://santa-dance-default-rtdb.firebaseio.com",
+  projectId: "santa-dance",
+  storageBucket: "santa-dance.firebasestorage.app",
+  messagingSenderId: "393010804203",
+  appId: "1:393010804203:web:32c076b316bde70fc995ae"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+const GIRLS = [
+  { id: 'nikkkkayo',      nick: '@Nikkkkayo',      name: 'Ника' },
+  { id: 'lubimkaa000',    nick: '@lubimkaa000',    name: 'Катосик (Катя)' },
+  { id: 'ketwinx',        nick: '@ketwinx',        name: 'Катя маленькая' },
+  { id: 'kira',           nick: 'Кира',            name: '' },
+  { id: 'ponhfub',        nick: '@ponhfub',        name: 'Настя брекетированная' },
+  { id: 'ritavodka',      nick: '@ritavodka',      name: 'Рита Водка' },
+  { id: 'ulyanaqwsss',    nick: '@ulyanaqwsss',    name: 'Ульяна' },
+  { id: 'katri_ym',       nick: '@Katri_ym',       name: 'Катя Орск' },
+  { id: 'loverrha',       nick: '@loverrha',       name: 'Полиша' },
+  { id: 'a_gildina',      nick: '@a_gildina',      name: 'Лика' },
+  { id: 'arinixkk',       nick: '@arinixkk',       name: 'Арина' },
+  { id: 'maary_esss',     nick: '@maary_esss',     name: 'Машера' },
+  { id: 'alyluni',        nick: '@alyluni',        name: 'Алина' },
+  { id: 'bondarenko_113', nick: '@BONDARENKO_113', name: 'Глаша' },
+  { id: 'avkhe',          nick: '@avkhe',          name: 'Аня' }
+];
+
+const ADMIN_PASSWORD = 'santa2025';
+const MAX_CHANGES = 2;
+const ROOT = 'secretSanta';
+
+let state = { assignment: {}, changes: {}, opened: {}, log: [] };
+let currentGirlId = null;
+let firebaseReady = false;
+
+function girlById(id) { return GIRLS.find(g => g.id === id); }
+function displayName(g) { if (!g) return '???'; return g.name ? `${g.nick} (${g.name})` : g.nick; }
+
+auth.signInAnonymously().catch(err => {
+  console.error('Auth error:', err);
+  alert('Ошибка авторизации: ' + err.message);
+});
+
+auth.onAuthStateChanged(user => {
+  if (!user) return;
+  db.ref(ROOT).on('value', snap => {
+    const val = snap.val();
+    if (val) {
+      state = {
+        assignment: val.assignment || {},
+        changes: val.changes || {},
+        opened: val.opened || {},
+        log: Array.isArray(val.log) ? val.log.filter(Boolean) : []
+      };
+    } else {
+      state = { assignment: {}, changes: {}, opened: {}, log: [] };
+    }
+    firebaseReady = true;
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('pickPanel').style.display = '';
+    renderNicks();
+    if (currentGirlId) showResult();
+    if (document.getElementById('adminArea').classList.contains('show')) renderAdmin();
+  }, err => {
+    console.error(err);
+    alert('Ошибка чтения базы: ' + err.message);
+  });
+});
+
+function generateAssignment() {
+  const ids = GIRLS.map(g => g.id);
+  let shuffled, tries = 0;
+  do {
+    shuffled = ids.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    tries++;
+  } while (shuffled.some((id, i) => id === ids[i]) && tries < 100);
+  if (shuffled.some((id, i) => id === ids[i])) shuffled = ids.slice(1).concat(ids[0]);
+  const a = {};
+  for (let i = 0; i < ids.length; i++) a[ids[i]] = shuffled[i];
+  return a;
+}
+
+const nickList = document.getElementById('nickList');
+function renderNicks() {
+  nickList.innerHTML = '';
+  GIRLS.forEach((g, idx) => {
+    const row = document.createElement('button');
+    row.className = 'nick-row' + (state.opened[g.id] ? ' opened' : '');
+    const tag = state.opened[g.id] ? '<span class="done-tag">уже открыл(а)</span>' : '';
+    row.innerHTML = `
+      <span class="num">${idx + 1}</span>
+      <span class="nick">${g.nick}</span>
+      ${g.name ? `<span class="name">${g.name}</span>` : ''}
+      ${tag}
+    `;
+    row.addEventListener('click', () => openGirl(g.id));
+    nickList.appendChild(row);
+  });
+}
+
+async function openGirl(id) {
+  if (!firebaseReady) return;
+  currentGirlId = id;
+
+  if (Object.keys(state.assignment).length === 0) {
+    const fresh = generateAssignment();
+    await db.ref(ROOT + '/assignment').set(fresh);
+  }
+
+  if (!state.assignment[id]) {
+    const taken = new Set(Object.values(state.assignment));
+    const free = GIRLS.map(g => g.id).filter(x => x !== id && !taken.has(x));
+    const pick = free.length ? free[Math.floor(Math.random() * free.length)]
+                             : GIRLS.find(g => g.id !== id).id;
+    await db.ref(ROOT + '/assignment/' + id).set(pick);
+  }
+
+  if (!state.opened[id]) {
+    const logEntry = {
+      time: new Date().toLocaleString('ru-RU'),
+      from: id,
+      to: state.assignment[id] || null,
+      action: 'открыл(а)'
+    };
+    await db.ref(ROOT + '/opened/' + id).set(true);
+    await db.ref(ROOT + '/log').push(logEntry);
+  }
+
+  showResult();
+  renderNicks();
+}
+
+const pickPanel = document.getElementById('pickPanel');
+const resultPanel = document.getElementById('resultPanel');
+const resultCard = document.getElementById('resultCard');
+const resultWho = document.getElementById('resultWho');
+const resultNote = document.getElementById('resultNote');
+const changeBtn = document.getElementById('changeBtn');
+const changesLeftEl = document.getElementById('changesLeft');
+const changeWarn = document.getElementById('changeWarn');
+
+function showResult() {
+  if (!currentGirlId) return;
+  pickPanel.classList.add('hidden');
+  resultPanel.classList.remove('hidden');
+
+  const target = girlById(state.assignment[currentGirlId]);
+  resultWho.textContent = displayName(target);
+
+  const left = MAX_CHANGES - (state.changes[currentGirlId] || 0);
+  changesLeftEl.textContent = left;
+
+  if (left <= 0) {
+    changeBtn.disabled = true;
+    changeWarn.textContent = 'Ты уже использовал(а) все попытки поменять. Доступ закрыт.';
+    resultNote.textContent = 'Подарок уже выбран — менять нельзя.';
+  } else {
+    changeBtn.disabled = false;
+    changeWarn.textContent = '';
+    resultNote.textContent = `Можно поменять ещё ${left} раз(а).`;
+  }
+  resultCard.classList.add('show');
+}
+
+changeBtn.addEventListener('click', async () => {
+  if (!currentGirlId || !firebaseReady) return;
+  const used = state.changes[currentGirlId] || 0;
+  if (used >= MAX_CHANGES) { changeBtn.disabled = true; return; }
+
+  const currentTarget = state.assignment[currentGirlId];
+  const takenByOthers = new Set(
+    Object.entries(state.assignment)
+      .filter(([from]) => from !== currentGirlId)
+      .map(([, to]) => to)
+  );
+
+  let candidates = GIRLS.map(g => g.id)
+    .filter(id => id !== currentGirlId && id !== currentTarget && !takenByOthers.has(id));
+  if (candidates.length === 0) {
+    candidates = GIRLS.map(g => g.id)
+      .filter(id => id !== currentGirlId && id !== currentTarget);
+  }
+  if (candidates.length === 0) {
+    changeWarn.textContent = 'Нет других вариантов для замены.';
+    return;
+  }
+
+  const newTarget = candidates[Math.floor(Math.random() * candidates.length)];
+  await db.ref(ROOT + '/assignment/' + currentGirlId).set(newTarget);
+  await db.ref(ROOT + '/changes/' + currentGirlId).set(used + 1);
+  await db.ref(ROOT + '/log').push({
+    time: new Date().toLocaleString('ru-RU'),
+    from: currentGirlId,
+    to: newTarget,
+    action: `сменил(а) (${used + 1}/${MAX_CHANGES})`
+  });
+});
+
+document.getElementById('backBtn').addEventListener('click', () => {
+  currentGirlId = null;
+  resultPanel.classList.add('hidden');
+  pickPanel.classList.remove('hidden');
+  resultCard.classList.remove('show');
+  renderNicks();
+});
+
+const adminPanel = document.getElementById('adminPanel');
+const adminPass = document.getElementById('adminPass');
+const adminLogin = document.getElementById('adminLogin');
+const adminWarn = document.getElementById('adminWarn');
+const adminArea = document.getElementById('adminArea');
+const adminLog = document.getElementById('adminLog');
+const participantsWrap = document.getElementById('participantsWrap');
+
+function addAdminLink() {
+  const link = document.createElement('div');
+  link.style.cssText = 'text-align:center;margin-top:10px;font-size:.8rem;color:#7a3a6a;cursor:pointer;text-decoration:underline;';
+  link.textContent = '⚙ Панель организатора';
+  link.addEventListener('click', () => {
+    adminPanel.classList.remove('hidden');
+    adminPanel.scrollIntoView({ behavior: 'smooth' });
+  });
+  document.querySelector('.wrap').appendChild(link);
+}
+addAdminLink();
+
+adminLogin.addEventListener('click', () => {
+  if (adminPass.value === ADMIN_PASSWORD) {
+    adminWarn.textContent = '';
+    adminArea.classList.add('show');
+    renderAdmin();
+  } else {
+    adminWarn.textContent = 'Неверный пароль.';
+    adminArea.classList.remove('show');
+  }
+});
+
+function renderParticipants() {
+  const rows = GIRLS.map((g, idx) => {
+    const opened = !!state.opened[g.id];
+    const targetId = state.assignment[g.id];
+    const target = targetId ? girlById(targetId) : null;
+    const usedChanges = state.changes[g.id] || 0;
+    const leftChanges = MAX_CHANGES - usedChanges;
+
+    return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><b>${g.nick}</b>${g.name ? `<br><span style="color:#7a3a6a;font-size:.8rem;">${g.name}</span>` : ''}</td>
+        <td class="${opened ? 'opened-yes' : 'opened-no'}">${opened ? '✅ открыл(а)' : '⏳ ещё не открывал(а)'}</td>
+        <td>${target ? `<span class="who-to">${displayName(target)}</span>` : '<i>—</i>'}</td>
+        <td>${usedChanges} / ${MAX_CHANGES} <span style="color:#7a3a6a;">(осталось ${leftChanges})</span></td>
+      </tr>
+    `;
+  }).join('');
+
+  participantsWrap.innerHTML = `
+    <table class="participants">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Ник / имя</th>
+          <th>Статус</th>
+          <th>Дарит подарок</th>
+          <th>Смены</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function renderLog() {
+  const entries = state.log || [];
+  if (entries.length === 0) {
+    adminLog.textContent = 'Пока никто не открыл свой подарок.';
+    return;
+  }
+  const lines = entries.slice().reverse().map(e => {
+    const from = girlById(e.from);
+    const to = girlById(e.to);
+    return `<div class="line">🕒 ${e.time} — <b>${displayName(from)}</b> ${e.action} → <b>${displayName(to)}</b></div>`;
+  });
+  adminLog.innerHTML = lines.join('');
+}
+
+function renderAdmin() {
+  renderParticipants();
+  renderLog();
+}
+
+document.getElementById('adminRefresh').addEventListener('click', renderAdmin);
+
+document.getElementById('adminReset').addEventListener('click', () => {
+  if (confirm('Точно сбросить всё? Все назначения, статусы и попытки будут удалены.')) {
+    db.ref(ROOT).remove();
+    state = { assignment: {}, changes: {}, opened: {}, log: [] };
+    currentGirlId = null;
+    resultPanel.classList.add('hidden');
+    pickPanel.classList.remove('hidden');
+    resultCard.classList.remove('show');
+    renderNicks();
+    renderAdmin();
+  }
+});
+
+renderNicks();
+</script>
+</body>
+</html>
